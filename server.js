@@ -35,6 +35,19 @@ app.post('/api/accounts', (req, res) => {
     res.json(account);
 });
 
+app.get('/api/accounts/:id/full', (req, res) => {
+    const acc = manager.getFullAccount(req.params.id);
+    if (!acc) return res.status(404).json({ error: 'Hesap bulunamadi.' });
+    res.json(acc);
+});
+
+app.put('/api/accounts/:id', (req, res) => {
+    const acc = manager.editAccount(req.params.id, req.body || {});
+    if (!acc) return res.status(404).json({ error: 'Hesap bulunamadi.' });
+    io.emit('state', manager.getState());
+    res.json({ ok: true });
+});
+
 app.delete('/api/accounts/:id', (req, res) => {
     manager.removeAccount(req.params.id);
     io.emit('state', manager.getState());
@@ -69,11 +82,6 @@ app.post('/api/chat', (req, res) => {
 });
 
 // ---- Ayarlar ----
-app.post('/api/settings/discord', (req, res) => {
-    manager.setDiscordWebhook(req.body?.webhook_url || '');
-    res.json({ ok: true, settings: manager.settings });
-});
-
 app.post('/api/settings/auto-message', (req, res) => {
     manager.setAutoMessage(req.body || {});
     res.json({ ok: true, settings: manager.settings });
