@@ -30,9 +30,10 @@
         <p class="subtitle">Sunucuya bağlanacak Minecraft hesapları</p>
 
         <form id="accountForm" class="account-form">
+            <input type="hidden" id="f_editingId" value="">
             <div class="row">
                 <input type="text" id="f_username" placeholder="Kullanıcı adı" required>
-                <input type="text" id="f_password" placeholder="Şifre (opsiyonel / auto-login)">
+                <input type="text" id="f_password" placeholder="Şifre (opsiyonel / /login için)">
             </div>
             <div class="row">
                 <input type="text" id="f_host" placeholder="Sunucu adresi (mc.example.com)" required>
@@ -45,7 +46,9 @@
                 </select>
                 <input type="text" id="f_version" placeholder="Sürüm (boş = otomatik)">
             </div>
-            <button type="submit" class="btn btn-green full">+ Hesap Ekle</button>
+            <input type="text" id="f_webhook" placeholder="Discord Webhook URL (opsiyonel, bu hesaba özel)">
+            <button type="submit" id="accountFormSubmit" class="btn btn-green full">+ Hesap Ekle</button>
+            <button type="button" id="cancelEditBtn" class="btn btn-dark full" style="display:none;">Düzenlemeyi İptal Et</button>
         </form>
 
         <div id="accountList" class="account-list">
@@ -70,19 +73,9 @@
     <!-- Sağ sütun -->
     <div class="right-col">
 
-        <!-- 03 Discord Köprüsü -->
+        <!-- 03 Otomatik Mesaj -->
         <section class="panel">
-            <h2><span class="badge">03</span> Discord Köprüsü</h2>
-            <p class="subtitle">Oyun sohbeti webhook ile kanala yansır</p>
-
-            <label class="field-label">Webhook URL</label>
-            <input type="text" id="discordWebhook" placeholder="https://discord.com/api/webhooks/...">
-            <button id="saveDiscordBtn" class="btn btn-dark full">Webhook Kaydet</button>
-        </section>
-
-        <!-- 04 Otomatik Mesaj -->
-        <section class="panel">
-            <h2><span class="badge">04</span> Otomatik Mesaj</h2>
+            <h2><span class="badge">03</span> Otomatik Mesaj</h2>
             <p class="subtitle">Tüm aktif hesaplarda çalışır</p>
 
             <label class="field-label">Mesaj metni</label>
@@ -100,6 +93,18 @@
             </label>
 
             <button id="saveAutoMsgBtn" class="btn btn-dark full">Otomatik Mesaj Kaydet</button>
+        </section>
+
+        <!-- 04 Giriş Otomasyonu (bilgi) -->
+        <section class="panel">
+            <h2><span class="badge">04</span> Giriş Otomasyonu</h2>
+            <p class="subtitle">Her hesap için otomatik çalışır</p>
+            <p class="subtitle" style="margin-top:0;">
+                Bağlantı koparsa 100 saniyede bir yeniden dener. Girişten 10sn sonra
+                (şifre tanımlıysa) <code>/login</code>, 25sn sonra <code>/skyblock</code>
+                otomatik gönderilir. Discord webhook, hesabı eklerken/düzenlerken
+                girilebilir.
+            </p>
         </section>
 
         <!-- 05 AFK Koruması -->
