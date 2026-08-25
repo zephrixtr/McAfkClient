@@ -59,16 +59,37 @@ class BotManager {
     }
 
     // ---------- logging / discord (hesap basi webhook) ----------
-    log(id, message, level = 'info') {
+    // discordMessage verilirse Discord'a o metin gider (ornegin sifre gizlenmis hali),
+    // panel konsolunda ise her zaman tam 'message' gosterilir.
+    log(id, message, level = 'info', overrideUsername = null, discordMessage = null) {
         const acc = this.accounts.find(a => a.id === id);
         const rt = this.runtime.get(id);
-        const entry = { id, username: acc ? acc.username : id, message, level, ts: Date.now() };
+        const entry = { id, username: overrideUsername || (acc ? acc.username : id), message, level, ts: Date.now() };
         if (rt) {
             rt.logs.push(entry);
             if (rt.logs.length > 300) rt.logs.shift();
         }
         this.io.emit('log', entry);
-        if (acc && acc.webhook) this.relayToDiscord(acc.webhook, entry);
+        if (acc && acc.webhook) {
+            const discordEntry = discordMessage !== null ? { ...entry, message: discordMessage } : entry;
+            this.relayToDiscord(acc.webhook, discordEntry);
+        }
+    }
+
+    // oyun ici mesajdan gercek gonderen oyuncuyu ve mesaj icerigini ayirmaya calisir
+    // (vanilla "<Name> mesaj", guild/rank formatlari "... Name » mesaj", "Name: mesaj").
+    // eslesme bulunamazsa null doner ve hesap kullanici adi kullanilmaya devam eder.
+    parseSenderAndMessage(text) {
+        const patterns = [
+            /^<([A-Za-z0-9_]{2,16})>\s*([\s\S]+)$/,      // <Name> mesaj (vanilla)
+            /([A-Za-z0-9_]{3,16})\s*»\s*([\s\S]+)$/,     // ... Name » mesaj (rank/guild formatlari)
+            /([A-Za-z0-9_]{3,16})\s*:\s*([\s\S]+)$/      // ... Name: mesaj (guild/parti/officer chat)
+        ];
+        for (const re of patterns) {
+            const m = text.match(re);
+            if (m && m[1] && m[2]) return { sender: m[1], content: m[2].trim() };
+        }
+        return null;
     }
 
     async relayToDiscord(webhookUrl, entry) {
@@ -258,7 +279,14 @@ class BotManager {
                 rt.timers.login = setTimeout(() => {
                     if (rt.bot) {
                         rt.bot.chat(`/login ${acc.password}`);
-                        this.log(id, `(otomatik) /login komutu gonderildi.`, 'outgoing');
+                        // panel konsolunda sifre gorunur, Discord'a giden versiyonda gizlenir
+                        this.log(
+                            id,
+                            `(otomatik) /login ${acc.password} komutu gonderildi.`,
+                            'outgoing',
+                            null,
+                            '(otomatik) /login komutu gonderildi (sifre gizlendi).'
+                        );
                     }
                 }, LOGIN_DELAY);
             }
@@ -277,7 +305,15 @@ class BotManager {
 
         bot.on('message', (jsonMsg) => {
             try {
-                this.log(id, jsonMsg.toString(), 'chat');
+                const raw = jsonMsg.toString();
+                const parsed = this.parseSenderAndMessage(raw);
+                if (parsed) {
+                    // gercek gonderen oyuncu adiyla logla (Discord'da Username = oyuncu, Message = attigi mesaj)
+                    this.log(id, parsed.content, 'chat', parsed.sender);
+                } else {
+                    // ayristirilamayan (sistem/duyuru vb.) mesajlarda hesap kullanici adi kullanilir
+                    this.log(id, raw, 'chat');
+                }
             } catch {
                 // yoksay
             }
