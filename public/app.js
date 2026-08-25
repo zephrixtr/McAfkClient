@@ -5,6 +5,9 @@ let state = { accounts: [], settings: {}, logs: [] };
 const accountList = document.getElementById('accountList');
 const consoleEl = document.getElementById('console');
 const chatAccountSelect = document.getElementById('chatAccountSelect');
+const accountForm = document.getElementById('accountForm');
+const accountFormSubmit = document.getElementById('accountFormSubmit');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
 
 const statusLabels = {
     stopped: 'Durduruldu',
@@ -24,12 +27,14 @@ function renderAccounts() {
                 <div>
                     <div class="account-name"><span class="status-dot status-${acc.status}"></span>${escapeHtml(acc.username)}</div>
                     <div class="account-target">${escapeHtml(acc.host)}:${acc.port} · ${acc.authType === 'microsoft' ? 'Microsoft' : 'Cracked/Offline'}</div>
+                    <div class="account-target">${acc.hasPassword ? '🔑 Şifre kayıtlı' : 'Şifre yok'} · ${acc.hasWebhook ? '🔗 Webhook bağlı' : 'Webhook yok'}</div>
                 </div>
                 <span class="status-pill">${statusLabels[acc.status] || acc.status}</span>
             </div>
             <div class="account-actions">
                 <button class="btn btn-green btn-small" onclick="startAccount('${acc.id}')">Başlat</button>
                 <button class="btn btn-outline-red btn-small" onclick="stopAccount('${acc.id}')">Durdur</button>
+                <button class="btn btn-dark btn-small" onclick="editAccount('${acc.id}')">Düzenle</button>
                 <button class="btn btn-dark btn-small" onclick="deleteAccount('${acc.id}')">Sil</button>
             </div>
         </div>
@@ -45,7 +50,6 @@ function renderAccounts() {
 function renderSettings() {
     const s = state.settings;
     if (!s) return;
-    document.getElementById('discordWebhook').value = s.discordWebhook || '';
     document.getElementById('autoMsgText').value = s.autoMessage?.text || '';
     document.getElementById('autoMsgInterval').value = s.autoMessage?.intervalSec || 60;
     document.getElementById('autoMsgEnabled').checked = !!s.autoMessage?.enabled;
@@ -98,28 +102,67 @@ window.deleteAccount = (id) => {
     }
 };
 
-document.getElementById('accountForm').addEventListener('submit', async (e) => {
+window.editAccount = async (id) => {
+    const res = await fetch(`/api/accounts/${id}/full`);
+    if (!res.ok) return;
+    const acc = await res.json();
+    document.getElementById('f_editingId').value = acc.id;
+    document.getElementById('f_username').value = acc.username || '';
+    document.getElementById('f_password').value = acc.password || '';
+    document.getElementById('f_host').value = acc.host || '';
+    document.getElementById('f_port').value = acc.port || 25565;
+    document.getElementById('f_auth').value = acc.authType || 'offline';
+    document.getElementById('f_version').value = acc.version || '';
+    document.getElementById('f_webhook').value = acc.webhook || '';
+    accountFormSubmit.textContent = 'Hesabı Güncelle';
+    cancelEditBtn.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+function resetForm() {
+    accountForm.reset();
+    document.getElementById('f_editingId').value = '';
+    document.getElementById('f_port').value = 25565;
+    accountFormSubmit.textContent = '+ Hesap Ekle';
+    cancelEditBtn.style.display = 'none';
+}
+
+cancelEditBtn.addEventListener('click', resetForm);
+
+accountForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const editingId = document.getElementById('f_editingId').value;
     const body = {
         username: document.getElementById('f_username').value.trim(),
         password: document.getElementById('f_password').value,
         host: document.getElementById('f_host').value.trim(),
         port: document.getElementById('f_port').value || 25565,
         authType: document.getElementById('f_auth').value,
-        version: document.getElementById('f_version').value.trim()
+        version: document.getElementById('f_version').value.trim(),
+        webhook: document.getElementById('f_webhook').value.trim()
     };
     if (!body.username || !body.host) return;
-    const res = await fetch('/api/accounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    });
+
+    let res;
+    if (editingId) {
+        res = await fetch(`/api/accounts/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+    } else {
+        res = await fetch('/api/accounts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+    }
+
     if (res.ok) {
-        e.target.reset();
-        document.getElementById('f_port').value = 25565;
+        resetForm();
     } else {
         const err = await res.json();
-        alert(err.error || 'Hesap eklenemedi.');
+        alert(err.error || 'İşlem başarısız oldu.');
     }
 });
 
@@ -144,16 +187,6 @@ function sendChat() {
     });
     msgEl.value = '';
 }
-
-// ---- discord webhook ----
-document.getElementById('saveDiscordBtn').addEventListener('click', () => {
-    const webhook_url = document.getElementById('discordWebhook').value.trim();
-    fetch('/api/settings/discord', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ webhook_url })
-    });
-});
 
 // ---- otomatik mesaj ----
 document.getElementById('saveAutoMsgBtn').addEventListener('click', () => {
