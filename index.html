@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFK Komuta Merkezi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">⬡</div>
+        <div>
+            <h1>AFK Komuta Merkezi</h1>
+            <p>mineflayer · discord köprüsü · çoklu hesap</p>
+        </div>
+    </div>
+    <div class="topbar-actions">
+        <button id="startAllBtn" class="btn btn-green">Tümünü Başlat</button>
+        <button id="stopAllBtn" class="btn btn-outline-red">Tümünü Durdur</button>
+    </div>
+</header>
+
+<main class="grid">
+
+    <!-- 01 Hesaplar -->
+    <section class="panel">
+        <h2><span class="badge">01</span> Hesaplar</h2>
+        <p class="subtitle">Sunucuya bağlanacak Minecraft hesapları</p>
+
+        <form id="accountForm" class="account-form">
+            <div class="row">
+                <input type="text" id="f_username" placeholder="Kullanıcı adı" required>
+                <input type="text" id="f_password" placeholder="Şifre (opsiyonel / auto-login)">
+            </div>
+            <div class="row">
+                <input type="text" id="f_host" placeholder="Sunucu adresi (mc.example.com)" required>
+                <input type="number" id="f_port" placeholder="25565" value="25565">
+            </div>
+            <div class="row">
+                <select id="f_auth">
+                    <option value="offline">Cracked / Offline</option>
+                    <option value="microsoft">Microsoft / Premium</option>
+                </select>
+                <input type="text" id="f_version" placeholder="Sürüm (boş = otomatik)">
+            </div>
+            <button type="submit" class="btn btn-green full">+ Hesap Ekle</button>
+        </form>
+
+        <div id="accountList" class="account-list">
+            <p class="empty-hint">Henüz hesap eklenmedi. Yukarıdan bir hesap ekleyerek başlayın.</p>
+        </div>
+    </section>
+
+    <!-- 02 Canlı Konsol -->
+    <section class="panel panel-wide">
+        <h2><span class="badge">02</span> Canlı Konsol</h2>
+        <p class="subtitle">Oyun içi sohbet ve sistem logları</p>
+
+        <div id="console" class="console"></div>
+
+        <div class="console-input">
+            <select id="chatAccountSelect"></select>
+            <input type="text" id="chatMessage" placeholder="Mesaj yaz ve seçili hesap adına gönder...">
+            <button id="sendChatBtn" class="btn btn-green">Gönder</button>
+        </div>
+    </section>
+
+    <!-- Sağ sütun -->
+    <div class="right-col">
+
+        <!-- 03 Discord Köprüsü -->
+        <section class="panel">
+            <h2><span class="badge">03</span> Discord Köprüsü</h2>
+            <p class="subtitle">Oyun sohbeti webhook ile kanala yansır</p>
+
+            <label class="field-label">Webhook URL</label>
+            <input type="text" id="discordWebhook" placeholder="https://discord.com/api/webhooks/...">
+            <button id="saveDiscordBtn" class="btn btn-dark full">Webhook Kaydet</button>
+        </section>
+
+        <!-- 04 Otomatik Mesaj -->
+        <section class="panel">
+            <h2><span class="badge">04</span> Otomatik Mesaj</h2>
+            <p class="subtitle">Tüm aktif hesaplarda çalışır</p>
+
+            <label class="field-label">Mesaj metni</label>
+            <input type="text" id="autoMsgText" placeholder="/afk veya herhangi bir metin">
+
+            <label class="field-label">Aralık (saniye)</label>
+            <input type="number" id="autoMsgInterval" value="60" min="5">
+
+            <label class="switch-row">
+                <span class="switch">
+                    <input type="checkbox" id="autoMsgEnabled">
+                    <span class="slider"></span>
+                </span>
+                Otomatik mesaj aktif
+            </label>
+
+            <button id="saveAutoMsgBtn" class="btn btn-dark full">Otomatik Mesaj Kaydet</button>
+        </section>
+
+        <!-- 05 AFK Koruması -->
+        <section class="panel">
+            <h2><span class="badge">05</span> AFK Koruması</h2>
+            <p class="subtitle">Rastgele zıplama / bakış / sneak ile atılmayı engeller</p>
+
+            <label class="switch-row">
+                <span class="switch">
+                    <input type="checkbox" id="afkProtectionEnabled" checked>
+                    <span class="slider"></span>
+                </span>
+                AFK koruması aktif
+            </label>
+        </section>
+
+    </div>
+
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

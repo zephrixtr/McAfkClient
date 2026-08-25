@@ -1,0 +1,197 @@
+:root {
+    --bg: #0b0f17;
+    --panel: #10151f;
+    --panel-border: #1e2735;
+    --text: #e6e9ef;
+    --muted: #8a93a3;
+    --green: #22c55e;
+    --green-dark: #16a34a;
+    --red: #ef4444;
+    --input-bg: #0d1219;
+    --input-border: #232c3b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+/* ---- Top bar ---- */
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--panel-border);
+    background: linear-gradient(180deg, #0d1220, #0b0f17);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--green), #0ea55e);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: #06170d; font-weight: 700;
+}
+.brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); font-family: 'Courier New', monospace; }
+
+.topbar-actions { display: flex; gap: 10px; }
+
+.btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .05s ease, opacity .15s ease;
+}
+.btn:active { transform: scale(0.97); }
+.btn-green { background: var(--green); color: #04160b; }
+.btn-green:hover { background: var(--green-dark); }
+.btn-outline-red { background: transparent; border: 1px solid var(--red); color: var(--red); }
+.btn-outline-red:hover { background: rgba(239,68,68,0.08); }
+.btn-dark { background: #1a2332; color: var(--text); border: 1px solid var(--input-border); }
+.btn-dark:hover { background: #212c3f; }
+.btn.full { width: 100%; margin-top: 10px; }
+.btn-small { padding: 6px 10px; font-size: 12px; border-radius: 6px; }
+
+/* ---- Layout ---- */
+.grid {
+    display: grid;
+    grid-template-columns: 340px 1fr 340px;
+    gap: 18px;
+    padding: 24px;
+    align-items: start;
+}
+@media (max-width: 1100px) {
+    .grid { grid-template-columns: 1fr; }
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+}
+.panel-wide { min-height: 520px; display: flex; flex-direction: column; }
+.right-col { display: flex; flex-direction: column; }
+
+.panel h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.badge {
+    background: rgba(34,197,94,0.12);
+    color: var(--green);
+    border: 1px solid rgba(34,197,94,0.35);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-family: 'Courier New', monospace;
+}
+.subtitle { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+
+/* ---- Forms ---- */
+input[type="text"], input[type="number"], input[type="password"], select {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+}
+input::placeholder { color: #576073; }
+input:focus, select:focus { border-color: var(--green); }
+
+.row { display: flex; gap: 8px; margin-bottom: 8px; }
+.row input, .row select { flex: 1; min-width: 0; }
+
+.field-label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+#discordWebhook, #autoMsgText, #autoMsgInterval { margin-bottom: 4px; }
+
+/* ---- Switch ---- */
+.switch-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    margin: 14px 0 4px;
+    cursor: pointer;
+}
+.switch { position: relative; display: inline-block; width: 38px; height: 20px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #2a3446; border-radius: 999px; transition: .15s;
+}
+.slider::before {
+    content: ""; position: absolute; height: 14px; width: 14px;
+    left: 3px; top: 3px; background: #cbd3e0; border-radius: 50%; transition: .15s;
+}
+.switch input:checked + .slider { background: var(--green); }
+.switch input:checked + .slider::before { transform: translateX(18px); background: #06170d; }
+
+/* ---- Account list ---- */
+.account-list { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.empty-hint { font-size: 12px; color: var(--muted); font-style: italic; }
+
+.account-card {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+.account-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.account-name { font-size: 13px; font-weight: 600; }
+.account-target { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.account-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.status-stopped { background: #576073; }
+.status-connecting { background: #eab308; }
+.status-running { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+.status-pill {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+}
+
+/* ---- Console ---- */
+.console {
+    flex: 1;
+    background: #060a10;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12.5px;
+    min-height: 380px;
+    max-height: 60vh;
+}
+.log-line { margin-bottom: 4px; line-height: 1.5; word-break: break-word; }
+.log-user { color: var(--green); }
+.log-system { color: #8a93a3; }
+.log-warning { color: #eab308; }
+.log-error { color: #ef4444; }
+.log-outgoing { color: #60a5fa; }
+.log-chat { color: var(--text); }
+
+.console-input { display: flex; gap: 8px; margin-top: 12px; }
+.console-input select { max-width: 150px; flex: none; }
+.console-input input { flex: 1; }

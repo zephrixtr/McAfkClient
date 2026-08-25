@@ -1,0 +1,17 @@
+{
+  "name": "afk-komuta-merkezi",
+  "version": "1.0.0",
+  "description": "Coklu hesap Minecraft AFK yonetim paneli (mineflayer + discord webhook)",
+  "author": "zeinharde",
+  "license": "GPL-3.0-only",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mineflayer": "^4.22.0",
+    "socket.io": "^4.7.5"
+  }
+}

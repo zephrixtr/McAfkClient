@@ -1,0 +1,26 @@
+# fly.toml — AFK Komuta Merkezi
+# NOT: `app` adini fly launch sirasinda kendi benzersiz adinla degistireceksin.
+
+app = "afk-komuta-merkezi"
+primary_region = "fra"
+
+[build]
+
+[env]
+  PORT = "3000"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = false   # onemli: bot baglantilarinin kopmamasi icin uyku moduna gecmesin
+  auto_start_machines = true
+  min_machines_running = 1     # her zaman en az 1 makine acik kalsin (7/24)
+  processes = ["app"]
+
+[mounts]
+  source = "afk_data"
+  destination = "/app/data"    # hesaplar.json / settings.json burada kalici olarak saklanir
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
