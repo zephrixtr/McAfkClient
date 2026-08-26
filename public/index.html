@@ -47,6 +47,7 @@
                 <input type="text" id="f_version" placeholder="Sürüm (boş = otomatik)">
             </div>
             <input type="text" id="f_webhook" placeholder="Discord Webhook URL (opsiyonel, bu hesaba özel)">
+            <input type="text" id="f_proxy" placeholder="Proxy (opsiyonel, örn. socks5://kullanici:sifre@ip:port)">
             <button type="submit" id="accountFormSubmit" class="btn btn-green full">+ Hesap Ekle</button>
             <button type="button" id="cancelEditBtn" class="btn btn-dark full" style="display:none;">Düzenlemeyi İptal Et</button>
         </form>
@@ -119,6 +120,29 @@
                 </span>
                 AFK koruması aktif
             </label>
+        </section>
+
+        <!-- 06 Discord Bot Kontrolü -->
+        <section class="panel">
+            <h2><span class="badge">06</span> Discord Bot Kontrolü</h2>
+            <p class="subtitle">/botlist, /start, /stop, /addaccount komutları</p>
+
+            <label class="field-label">Bot Token</label>
+            <input type="text" id="discordBotToken" placeholder="Kayıtlıysa boş bırak, değiştirmek için yeni token gir">
+
+            <label class="field-label">İzinli Discord Kullanıcı ID'leri (virgülle ayır, boş = herkes)</label>
+            <input type="text" id="discordBotAllowedIds" placeholder="123456789012345678, 987654321098765432">
+
+            <label class="switch-row">
+                <span class="switch">
+                    <input type="checkbox" id="discordBotEnabled">
+                    <span class="slider"></span>
+                </span>
+                Discord botu aktif
+            </label>
+
+            <button id="saveDiscordBotBtn" class="btn btn-dark full">Discord Bot Ayarlarını Kaydet</button>
+            <p class="subtitle" id="discordBotStatusText" style="margin-top:10px;"></p>
         </section>
 
     </div>
