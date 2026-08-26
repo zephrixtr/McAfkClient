@@ -11,6 +11,8 @@ const mineflayer = require('mineflayer');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
+const { SocksClient } = require('socks');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
@@ -31,7 +33,8 @@ function saveJSON(file, data) {
 
 const DEFAULT_SETTINGS = {
     autoMessage: { text: '', intervalSec: 60, enabled: false },
-    afkProtection: { enabled: true }
+    afkProtection: { enabled: true },
+    discordBot: { token: '', allowedUserIds: [], enabled: false }
 };
 
 // Baglanti/giris zamanlamalari (ms)
@@ -130,16 +133,26 @@ class BotManager {
     }
 
     getState() {
+        const { discordBot, ...restSettings } = this.settings;
         return {
             accounts: this.accounts.map(a => ({
                 ...a,
                 password: undefined, // never send secrets in the broadcast state
                 webhook: undefined,
+                proxy: undefined,
                 hasPassword: !!a.password,
                 hasWebhook: !!a.webhook,
+                hasProxy: !!a.proxy,
                 status: this.runtime.get(a.id)?.status || 'stopped'
             })),
-            settings: this.settings,
+            settings: {
+                ...restSettings,
+                discordBot: {
+                    enabled: discordBot?.enabled || false,
+                    allowedUserIds: discordBot?.allowedUserIds || [],
+                    hasToken: !!discordBot?.token
+                }
+            },
             logs: [].concat(...[...this.runtime.values()].map(r => r.logs)).sort((a, b) => a.ts - b.ts).slice(-300)
         };
     }
@@ -161,7 +174,8 @@ class BotManager {
             port: Number(cfg.port) || 25565,
             authType: cfg.authType === 'microsoft' ? 'microsoft' : 'offline',
             version: cfg.version && cfg.version.trim() ? cfg.version.trim() : false, // false = mineflayer auto-detect
-            webhook: cfg.webhook ? cfg.webhook.trim() : ''
+            webhook: cfg.webhook ? cfg.webhook.trim() : '',
+            proxy: cfg.proxy ? cfg.proxy.trim() : '' // ornek: socks5://user:pass@ip:port veya http://ip:port
         };
         this.accounts.push(account);
         this.runtime.set(id, { bot: null, status: 'stopped', shouldRun: false, timers: {}, logs: [] });
@@ -177,11 +191,13 @@ class BotManager {
         acc.port = cfg.port !== undefined ? (Number(cfg.port) || acc.port) : acc.port;
         acc.authType = cfg.authType === 'microsoft' ? 'microsoft' : 'offline';
         acc.version = cfg.version !== undefined ? (cfg.version.trim() ? cfg.version.trim() : false) : acc.version;
-        // sifre/webhook bos gonderilirse mevcut deger korunur (kullanici degistirmek istemedigi surece)
+        // sifre/webhook/proxy bos gonderilirse mevcut deger korunur (kullanici degistirmek istemedigi surece)
         if (cfg.password !== undefined && cfg.password !== '') acc.password = cfg.password;
         if (cfg.clearPassword) acc.password = '';
         if (cfg.webhook !== undefined && cfg.webhook !== '') acc.webhook = cfg.webhook.trim();
         if (cfg.clearWebhook) acc.webhook = '';
+        if (cfg.proxy !== undefined && cfg.proxy !== '') acc.proxy = cfg.proxy.trim();
+        if (cfg.clearProxy) acc.proxy = '';
         this.persistAccounts();
 
         // calisiyorsa yeni ayarlarin gecerli olmasi icin yeniden baslat
@@ -234,6 +250,71 @@ class BotManager {
         }
     }
 
+    setDiscordBotSettings({ token, allowedUserIds, enabled }) {
+        const current = this.settings.discordBot || { token: '', allowedUserIds: [], enabled: false };
+        let ids = current.allowedUserIds;
+        if (Array.isArray(allowedUserIds)) {
+            ids = allowedUserIds.map(s => String(s).trim()).filter(Boolean);
+        } else if (typeof allowedUserIds === 'string') {
+            ids = allowedUserIds.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        this.settings.discordBot = {
+            token: token !== undefined && token !== '' ? token.trim() : current.token,
+            allowedUserIds: ids,
+            enabled: !!enabled
+        };
+        this.persistSettings();
+    }
+
+    // ---------- proxy destegi (SOCKS4/5 ve HTTP CONNECT) ----------
+    // proxyUrl ornekleri: 'socks5://kullanici:sifre@ip:port', 'socks4://ip:port', 'http://ip:port'
+    async createProxyStream(proxyUrl, destHost, destPort) {
+        const u = new URL(proxyUrl);
+        const proxyPort = Number(u.port) || (u.protocol.startsWith('socks') ? 1080 : 8080);
+        const username = u.username ? decodeURIComponent(u.username) : undefined;
+        const password = u.password ? decodeURIComponent(u.password) : undefined;
+
+        if (u.protocol === 'socks5:' || u.protocol === 'socks4:' || u.protocol === 'socks:') {
+            const type = u.protocol === 'socks4:' ? 4 : 5;
+            const info = await SocksClient.createConnection({
+                proxy: { host: u.hostname, port: proxyPort, type, userId: username, password },
+                command: 'connect',
+                destination: { host: destHost, port: destPort }
+            });
+            return info.socket;
+        }
+
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+            return new Promise((resolve, reject) => {
+                const socket = net.connect(proxyPort, u.hostname, () => {
+                    let authHeader = '';
+                    if (username) {
+                        const creds = Buffer.from(`${username}:${password || ''}`).toString('base64');
+                        authHeader = `Proxy-Authorization: Basic ${creds}\r\n`;
+                    }
+                    socket.write(`CONNECT ${destHost}:${destPort} HTTP/1.1\r\nHost: ${destHost}:${destPort}\r\n${authHeader}\r\n`);
+                });
+                let buffer = '';
+                const onData = (chunk) => {
+                    buffer += chunk.toString('latin1');
+                    if (buffer.includes('\r\n\r\n')) {
+                        socket.removeListener('data', onData);
+                        const statusLine = buffer.split('\r\n')[0];
+                        if (/\s200\s/.test(statusLine) || /\s200$/.test(statusLine)) {
+                            resolve(socket);
+                        } else {
+                            reject(new Error(`Proxy CONNECT basarisiz: ${statusLine}`));
+                        }
+                    }
+                };
+                socket.on('data', onData);
+                socket.on('error', reject);
+            });
+        }
+
+        throw new Error(`Desteklenmeyen proxy turu: ${u.protocol} (socks5://, socks4:// veya http:// kullan)`);
+    }
+
     // ---------- bot lifecycle ----------
     startBot(id) {
         const acc = this.accounts.find(a => a.id === id);
@@ -250,17 +331,47 @@ class BotManager {
 
         rt.status = 'connecting';
         this.emitStatus(id);
-        this.log(id, `Sunucuya baglaniliyor: ${acc.host}:${acc.port}`, 'system');
+        this.log(id, `Sunucuya baglaniliyor: ${acc.host}:${acc.port}${acc.proxy ? ' (proxy uzerinden)' : ''}`, 'system');
 
-        // ---- GIRIS ALTYAPISI (orijinal index.js'ten alinan baglanti mantigi) ----
-        const bot = mineflayer.createBot({
+        this._connectAndCreateBot(id, acc, rt).catch((err) => {
+            this.log(id, `Baglanti hatasi: ${err.message}`, 'error');
+            rt.status = 'stopped';
+            this.emitStatus(id);
+            if (rt.shouldRun) {
+                rt.timers.reconnect = setTimeout(() => this.startBot(id), RECONNECT_DELAY);
+            }
+        });
+    }
+
+    async _connectAndCreateBot(id, acc, rt) {
+        const botOptions = {
             host: acc.host,
             port: acc.port,
             username: acc.username,
             version: acc.version, // false => otomatik surum tespiti
             auth: acc.authType === 'microsoft' ? 'microsoft' : 'offline'
-        });
+        };
+
+        // proxy tanimliysa once proxy uzerinden ham TCP baglantisini kur,
+        // sonucu 'stream' olarak mineflayer'a veriyoruz (handshake host/port bilgisi hala korunur)
+        if (acc.proxy) {
+            const stream = await this.createProxyStream(acc.proxy, acc.host, acc.port);
+            // kullanici bu arada 'Durdur' dediyse baglanma islemini burada iptal et
+            if (!rt.shouldRun) {
+                stream.destroy();
+                return;
+            }
+            botOptions.stream = stream;
+        }
+
+        // ---- GIRIS ALTYAPISI (orijinal index.js'ten alinan baglanti mantigi) ----
+        const bot = mineflayer.createBot(botOptions);
         // ---------------------------------------------------------------------
+
+        if (!rt.shouldRun) {
+            try { bot.quit(); } catch { /* yoksay */ }
+            return;
+        }
 
         rt.bot = bot;
 
