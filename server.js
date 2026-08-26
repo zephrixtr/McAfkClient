@@ -6,6 +6,7 @@ const http = require('http');
 const path = require('path');
 const { Server } = require('socket.io');
 const BotManager = require('./botManager');
+const DiscordBotController = require('./discordBot');
 
 const app = express();
 const server = http.createServer(app);
@@ -15,6 +16,14 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const manager = new BotManager(io);
+const discordBotController = new DiscordBotController(manager);
+
+// baslangicta ayarlarda aktif + token kayitliysa Discord botunu otomatik baslat
+if (manager.settings.discordBot?.enabled && manager.settings.discordBot?.token) {
+    discordBotController.start(manager.settings.discordBot.token).catch(err => {
+        console.log('[discord-bot] otomatik baslatma hatasi:', err.message);
+    });
+}
 
 io.on('connection', (socket) => {
     socket.emit('state', manager.getState());
@@ -90,6 +99,23 @@ app.post('/api/settings/auto-message', (req, res) => {
 app.post('/api/settings/afk-protection', (req, res) => {
     manager.setAfkProtection(!!req.body?.enabled);
     res.json({ ok: true, settings: manager.settings });
+});
+
+app.post('/api/settings/discord-bot', async (req, res) => {
+    manager.setDiscordBotSettings(req.body || {});
+    io.emit('state', manager.getState());
+
+    try {
+        if (manager.settings.discordBot.enabled && manager.settings.discordBot.token) {
+            await discordBotController.start(manager.settings.discordBot.token);
+            res.json({ ok: true, running: true });
+        } else {
+            await discordBotController.stop();
+            res.json({ ok: true, running: false });
+        }
+    } catch (err) {
+        res.status(400).json({ error: `Discord botu baslatilamadi: ${err.message}` });
+    }
 });
 
 const PORT = process.env.PORT || 3000;
