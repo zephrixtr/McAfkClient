@@ -27,7 +27,7 @@ function renderAccounts() {
                 <div>
                     <div class="account-name"><span class="status-dot status-${acc.status}"></span>${escapeHtml(acc.username)}</div>
                     <div class="account-target">${escapeHtml(acc.host)}:${acc.port} · ${acc.authType === 'microsoft' ? 'Microsoft' : 'Cracked/Offline'}</div>
-                    <div class="account-target">${acc.hasPassword ? '🔑 Şifre kayıtlı' : 'Şifre yok'} · ${acc.hasWebhook ? '🔗 Webhook bağlı' : 'Webhook yok'}</div>
+                    <div class="account-target">${acc.hasPassword ? '🔑 Şifre kayıtlı' : 'Şifre yok'} · ${acc.hasWebhook ? '🔗 Webhook bağlı' : 'Webhook yok'} · ${acc.hasProxy ? '🌐 Proxy aktif' : 'Proxy yok'}</div>
                 </div>
                 <span class="status-pill">${statusLabels[acc.status] || acc.status}</span>
             </div>
@@ -54,6 +54,15 @@ function renderSettings() {
     document.getElementById('autoMsgInterval').value = s.autoMessage?.intervalSec || 60;
     document.getElementById('autoMsgEnabled').checked = !!s.autoMessage?.enabled;
     document.getElementById('afkProtectionEnabled').checked = s.afkProtection?.enabled !== false;
+
+    document.getElementById('discordBotAllowedIds').value = (s.discordBot?.allowedUserIds || []).join(', ');
+    document.getElementById('discordBotEnabled').checked = !!s.discordBot?.enabled;
+    const statusText = document.getElementById('discordBotStatusText');
+    if (s.discordBot?.enabled) {
+        statusText.textContent = s.discordBot?.hasToken ? 'Durum: token kayıtlı, bot aktif olmalı.' : 'Durum: aktif ama token girilmemiş!';
+    } else {
+        statusText.textContent = s.discordBot?.hasToken ? 'Durum: token kayıtlı ama bot kapalı.' : 'Durum: kurulmadı.';
+    }
 }
 
 function renderLogs() {
@@ -114,6 +123,7 @@ window.editAccount = async (id) => {
     document.getElementById('f_auth').value = acc.authType || 'offline';
     document.getElementById('f_version').value = acc.version || '';
     document.getElementById('f_webhook').value = acc.webhook || '';
+    document.getElementById('f_proxy').value = acc.proxy || '';
     accountFormSubmit.textContent = 'Hesabı Güncelle';
     cancelEditBtn.style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -139,7 +149,8 @@ accountForm.addEventListener('submit', async (e) => {
         port: document.getElementById('f_port').value || 25565,
         authType: document.getElementById('f_auth').value,
         version: document.getElementById('f_version').value.trim(),
-        webhook: document.getElementById('f_webhook').value.trim()
+        webhook: document.getElementById('f_webhook').value.trim(),
+        proxy: document.getElementById('f_proxy').value.trim()
     };
     if (!body.username || !body.host) return;
 
@@ -207,4 +218,25 @@ document.getElementById('afkProtectionEnabled').addEventListener('change', (e) =
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled: e.target.checked })
     });
+});
+
+// ---- discord bot ----
+document.getElementById('saveDiscordBotBtn').addEventListener('click', async () => {
+    const token = document.getElementById('discordBotToken').value.trim();
+    const allowedUserIds = document.getElementById('discordBotAllowedIds').value.trim();
+    const enabled = document.getElementById('discordBotEnabled').checked;
+    const statusText = document.getElementById('discordBotStatusText');
+    statusText.textContent = 'Kaydediliyor...';
+    const res = await fetch('/api/settings/discord-bot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, allowedUserIds, enabled })
+    });
+    const data = await res.json();
+    if (res.ok) {
+        statusText.textContent = data.running ? 'Bot başarıyla başlatıldı ✅' : 'Bot durduruldu.';
+        document.getElementById('discordBotToken').value = '';
+    } else {
+        statusText.textContent = data.error || 'Bir hata oluştu.';
+    }
 });
